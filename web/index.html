@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>河北师范大学 · 校园无人驾驶快递车路线规划系统 (C++17)</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部标题栏 -->
+    <header class="topbar">
+      <div>
+        <h1>河北师范大学 · 校园无人驾驶快递车路线规划系统</h1>
+        <p class="subtitle">纯手写 ISO C++17 核心数据结构与算法引擎（栈 / 循环队列 / 最小堆 / 归并排序 / 邻接表 / Dijkstra &amp; A* / ALNS）</p>
+      </div>
+      <div class="topbar-actions">
+        <span id="statusBadge" class="badge">C++17 引擎已连接</span>
+        <button id="btnBenchmarkAll" class="btn secondary">全量 15 组测试审计</button>
+        <button id="btnExportMd" class="btn secondary">导出实验报告 (.md)</button>
+      </div>
+    </header>
+
+    <!-- 全局提示条 -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- 主体三栏布局 -->
+    <div class="workspace">
+      <!-- 左侧：参数控制与动态交通面板 -->
+      <aside class="sidebar">
+        <section class="card">
+          <h2 class="card-title">1. 包裹数据导入</h2>
+          <label class="field-label" for="datasetSelect">内置 15 组高覆盖场景</label>
+          <select id="datasetSelect" class="input"></select>
+          <p id="datasetDesc" class="hint-text"></p>
+
+          <div class="row-actions">
+            <button id="btnToggleEditor" class="btn small ghost" type="button">查看 / 编辑包裹文本</button>
+            <label class="btn small ghost file-btn">
+              导入本地 .txt
+              <input id="fileUpload" type="file" accept=".txt" hidden />
+            </label>
+          </div>
+
+          <div id="editorBox" class="editor-box hidden">
+            <div class="editor-head">
+              <span>支持数字化编码与表 1 中文原格式</span>
+              <button id="btnResetText" class="link-btn" type="button">恢复数据集原内容</button>
+            </div>
+            <textarea id="parcelText" rows="7" placeholder="例如：0 国培中心 派送 07:20 行政楼 否&#10;或：0 0 0 0720 2 0"></textarea>
+            <label class="check-row">
+              <input type="checkbox" id="chkUseCustom" /> 使用上方文本框内容参与规划
+            </label>
+          </div>
+
+          <div id="carryoverBox" class="carryover-box hidden">
+            <div id="carryoverSummary" class="carryover-text"></div>
+            <button id="btnRunCarryover" class="btn small warn" type="button">一键载入未完成结转包裹并续跑</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">2. 调度与物理参数</h2>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="modeSelect">调度模式</label>
+              <select id="modeSelect" class="input">
+                <option value="single_wave">单趟规划 (1轮)</option>
+                <option value="slot" selected>单班次清空 (含加跑)</option>
+                <option value="full_day">全天四班次仿真</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="slotSelect">发车班次</label>
+              <select id="slotSelect" class="input">
+                <option value="0" selected>09:00 班次</option>
+                <option value="1">11:00 班次</option>
+                <option value="2">15:00 班次</option>
+                <option value="3">17:00 班次</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="algoSelect">算法档位</label>
+              <select id="algoSelect" class="input">
+                <option value="compare" selected>三算法阶梯对比</option>
+                <option value="alns">ALNS 旗舰优化</option>
+                <option value="optimized">CW + 2-Opt 启发式</option>
+                <option value="greedy">最小堆贪心基准</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="objSelect">多目标策略</label>
+              <select id="objSelect" class="input">
+                <option value="balanced" selected>综合均衡</option>
+                <option value="distance">最短距离优先</option>
+                <option value="time">最快时间优先</option>
+                <option value="battery">最低能耗优先</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="speedInput">车速 (m/s)</label>
+              <input id="speedInput" class="input" type="number" step="0.5" min="1" max="15" value="4.0" />
+            </div>
+            <div>
+              <label class="field-label" for="alnsIterInput">ALNS 迭代轮数</label>
+              <input id="alnsIterInput" class="input" type="number" step="5" min="12" max="80" value="55" />
+            </div>
+            <div>
+              <label class="field-label" for="batSInput">小食初电 (%)</label>
+              <input id="batSInput" class="input" type="number" step="1" min="2" max="100" value="100" />
+            </div>
+            <div>
+              <label class="field-label" for="batFInput">小饭初电 (%)</label>
+              <input id="batFInput" class="input" type="number" step="1" min="2" max="100" value="100" />
+            </div>
+            <div>
+              <label class="field-label" for="depotSSelect">小食早晨出发</label>
+              <select id="depotSSelect" class="input">
+                <option value="0" selected>0 · 国培中心</option>
+                <option value="1">1 · 启智园</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="depotFSelect">小饭早晨出发</label>
+              <select id="depotFSelect" class="input">
+                <option value="0">0 · 国培中心</option>
+                <option value="1" selected>1 · 启智园</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="check-row" style="margin-top:8px;">
+            <input type="checkbox" id="chkSaveCarryover" checked /> 未完成包裹自动写入 <code>data/output/</code>
+          </label>
+
+          <button id="btnRunPlan" class="btn primary full-btn" type="button">开始路径规划</button>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">3. 动态交通事件（实时重算）</h2>
+          <div id="presetBtns" class="preset-grid"></div>
+          <div class="click-mode-bar">
+            <span class="field-label" style="margin:0;">点击地图道路操作：</span>
+            <select id="roadClickMode" class="input small-select">
+              <option value="view" selected>仅查看</option>
+              <option value="block">点击切换封路</option>
+              <option value="congest">点击切换拥堵(×2.5)</option>
+            </select>
+          </div>
+          <p id="roadStatusText" class="hint-text">当前状态：全校道路正常通行（点击道路可测试动态绕行与割边保护）。</p>
+        </section>
+      </aside>
+
+      <!-- 中央 + 右侧主内容区 -->
+      <main class="main-col">
+        <!-- 顶部 KPI 指标卡 -->
+        <section class="kpi-grid" id="kpiGrid"></section>
+
+        <div class="stage-grid">
+          <!-- 中央校园地图动画画布 -->
+          <section class="card map-card">
+            <div class="card-header">
+              <h2 class="card-title" style="margin:0;">河北师范大学裕华校区双层路网实时动画</h2>
+              <div class="legend">
+                <span><i class="dot" style="background:#0284c7"></i>小食</span>
+                <span><i class="dot" style="background:#ea580c"></i>小饭</span>
+                <span><i class="dot" style="background:#059669"></i>已服务</span>
+                <span><i class="dot" style="background:#dc2626"></i>封路</span>
+                <span><i class="dot" style="background:#d97706"></i>拥堵</span>
+              </div>
+            </div>
+
+            <div class="canvas-box">
+              <canvas id="mapCanvas" width="1280" height="752"></canvas>
+              <div id="mapTooltip" class="tooltip"></div>
+            </div>
+
+            <div class="playback-bar">
+              <button id="btnPlay" class="btn primary small" type="button">暂停</button>
+              <button id="btnRestart" class="btn small" type="button">重播</button>
+              <select id="waveSelect" class="input small-select"></select>
+              <select id="speedSelect" class="input small-select">
+                <option value="15">15× 慢速</option>
+                <option value="40" selected>40× 标准</option>
+                <option value="90">90× 快速</option>
+                <option value="180">180× 全天</option>
+              </select>
+              <input id="timeSlider" class="scrubber" type="range" min="0" max="1000" value="0" />
+              <span id="clockLabel" class="clock-pill">09:00:00</span>
+            </div>
+
+            <div class="layer-toggles">
+              <label>底图风格：
+                <select id="mapStyleSelect" class="input small-select" style="padding:2px 6px;font-size:12px;">
+                  <option value="illustrated" selected>手绘插画图（建筑立体）</option>
+                  <option value="minimal">极简导览图（正交平面）</option>
+                </select>
+              </label>
+              <label><input type="checkbox" id="chkRoads" checked /> 双层路网骨架</label>
+              <label><input type="checkbox" id="chkRoutes" checked /> 规划完整路线</label>
+              <label><input type="checkbox" id="chkLabels" checked /> 站点编号与名称</label>
+            </div>
+
+            <div class="hud-grid">
+              <div class="hud s">
+                <div class="hud-head"><span id="hudSTitle">小食（无人快递车）</span><span id="hudSClock">--:--:--</span></div>
+                <div id="hudSStatus" class="hud-status">待命中</div>
+                <div class="bar-row">
+                  <span>载重</span>
+                  <div class="bar-track"><div id="barSD" class="bar-d"></div><div id="barSP" class="bar-p"></div></div>
+                  <span id="hudSLoad" class="bar-val">0/100</span>
+                </div>
+                <div class="bar-row">
+                  <span>电量</span>
+                  <div class="bar-track"><div id="barSB" class="bar-b" style="width:100%"></div></div>
+                  <span id="hudSBat" class="bar-val">100.0%</span>
+                </div>
+              </div>
+              <div class="hud f">
+                <div class="hud-head"><span id="hudFTitle">小饭（无人快递车）</span><span id="hudFClock">--:--:--</span></div>
+                <div id="hudFStatus" class="hud-status">待命中</div>
+                <div class="bar-row">
+                  <span>载重</span>
+                  <div class="bar-track"><div id="barFD" class="bar-d"></div><div id="barFP" class="bar-p"></div></div>
+                  <span id="hudFLoad" class="bar-val">0/100</span>
+                </div>
+                <div class="bar-row">
+                  <span>电量</span>
+                  <div class="bar-track"><div id="barFB" class="bar-b" style="width:100%"></div></div>
+                  <span id="hudFBat" class="bar-val">100.0%</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 右侧分析看板 -->
+          <div class="analytics-col">
+            <section class="card">
+              <h2 class="card-title">动态载重（先卸后装 ≤ 100）与电量曲线</h2>
+              <svg id="loadChart" class="chart-svg" viewBox="0 0 460 170"></svg>
+              <svg id="batChart" class="chart-svg" viewBox="0 0 460 140" style="margin-top:8px;"></svg>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">三算法对比与 ALNS 收敛遥测</h2>
+              <div id="algoContent"></div>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">堆优化 Dijkstra vs 欧氏启发 A* 基准</h2>
+              <div id="astarBox"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- 底部行程明细表 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title" style="margin:0;">逐趟调度路线与装卸时刻表（点击趟次可定位到对应动画）</h2>
+            <div id="warningTag" class="hint-text"></div>
+          </div>
+          <div id="tripTabs" class="tabs"></div>
+          <div id="tripMeta" class="trip-meta"></div>
+          <div id="stopTableWrap" class="table-wrap"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 15 组全量审计弹窗 -->
+  <div id="benchModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>全量 15 组测试集 · 三算法阶梯评测与独立约束审计报表</h3>
+        <button id="btnCloseBench" class="btn small" type="button">关闭</button>
+      </div>
+      <div id="benchBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

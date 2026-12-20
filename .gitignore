@@ -1,0 +1,20 @@
+# Build outputs
+build/
+cmake-build-*/
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+
+# Generated runtime files
+data/output/*.txt
+data/output/*.md
+!data/output/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
