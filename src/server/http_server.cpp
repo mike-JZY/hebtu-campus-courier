@@ -682,6 +682,54 @@ int run_gui_server(
     ServerState state{project_root, CampusMap{}, std::nullopt, std::nullopt, SimConfig{}};
     std::string url = "http://127.0.0.1:" + std::to_string(bound_port) + "/";
 
+#ifdef _WIN32
+    /**
+     * Windows 控制台原位捕获 Ctrl+C 守卫（RAII）：
+     * 关闭 ENABLE_PROCESSED_INPUT 后，用户在终端按下 Ctrl+C 会作为普通输入事件 0x03
+     * 直接送入本进程，不再向父级 cmd.exe（如 run.bat）广播 CTRL_C_EVENT，
+     * 从而彻底消除退出时多余的 "Terminate batch job (Y/N)?" 提示；析构时自动恢复原控制台模式。
+     */
+    struct WinConsoleCtrlCGuard {
+        HANDLE h_in = INVALID_HANDLE_VALUE;
+        DWORD orig_mode = 0;
+        bool active = false;
+
+        WinConsoleCtrlCGuard() {
+            h_in = GetStdHandle(STD_INPUT_HANDLE);
+            if (h_in != INVALID_HANDLE_VALUE && h_in != nullptr &&
+                GetConsoleMode(h_in, &orig_mode)) {
+                if (SetConsoleMode(h_in, orig_mode & ~static_cast<DWORD>(ENABLE_PROCESSED_INPUT))) {
+                    active = true;
+                }
+            }
+        }
+        ~WinConsoleCtrlCGuard() {
+            if (active) {
+                SetConsoleMode(h_in, orig_mode);
+            }
+        }
+        bool poll_ctrl_c() const {
+            if (!active) return false;
+            DWORD avail = 0;
+            if (!GetNumberOfConsoleInputEvents(h_in, &avail) || avail == 0) return false;
+            INPUT_RECORD recs[16];
+            DWORD nread = 0;
+            if (!ReadConsoleInputA(h_in, recs, 16, &nread)) return false;
+            for (DWORD i = 0; i < nread; ++i) {
+                if (recs[i].EventType == KEY_EVENT && recs[i].Event.KeyEvent.bKeyDown) {
+                    const KEY_EVENT_RECORD& ke = recs[i].Event.KeyEvent;
+                    bool has_ctrl = (ke.dwControlKeyState & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)) != 0;
+                    if (ke.uChar.AsciiChar == 0x03 || (has_ctrl && ke.wVirtualKeyCode == 'C')) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    };
+    WinConsoleCtrlCGuard ctrl_c_guard;
+#endif
+
     // 在控制台打印服务就绪横幅与可点击 URL（std::flush 立即刷新缓冲区避免日志延迟显示）
     std::cout << "================================================================\n"
               << "  河北师范大学 校园无人驾驶快递车路线规划系统 (C++17 核心引擎)\n"
@@ -695,16 +743,22 @@ int run_gui_server(
         open_browser_url(url);
     }
 
-    // 主事件循环：持续响应 HTTP 请求，直到收到退出信号将 g_stop_requested 置 1
+    // 主事件循环：持续响应 HTTP 请求，直到收到退出信号或控制台 Ctrl+C 将 g_stop_requested 置 1
     while (!g_stop_requested) {
-        // 使用 select 轮询（250ms 超时），既保持零 CPU 空转，又能响应 Ctrl+C 秒级优雅退出
+#ifdef _WIN32
+        if (ctrl_c_guard.poll_ctrl_c()) {
+            g_stop_requested = 1;
+            break;
+        }
+#endif
+        // 使用 select 轮询（100ms 超时），既保持零 CPU 空转，又能响应 Ctrl+C 瞬时优雅退出
         fd_set readfds;           // 可读事件文件描述符集合
         FD_ZERO(&readfds);        // 每次调用 select 前必须清空集合
         FD_SET(server_fd, &readfds);  // 将监听套接字加入可读监视集合（新连接到达即变为可读）
-        timeval tv{0, 250000};    // 超时时间：0 秒 + 250,000 微秒（250 毫秒）
+        timeval tv{0, 100000};    // 超时时间：0 秒 + 100,000 微秒（100 毫秒）
         int ready = select(static_cast<int>(server_fd) + 1, &readfds, nullptr, nullptr, &tv);
         if (ready <= 0) {
-            // ready == 0 表示超时无新连接，ready < 0 表示被信号打断；回到循环顶部检查 g_stop_requested
+            // ready == 0 表示超时无新连接，ready < 0 表示被信号打断；回到循环顶部检查退出状态
             continue;
         }
 
@@ -739,6 +793,7 @@ int run_gui_server(
     }
 
     // 优雅收尾：关闭监听套接字并释放 WinSock2 资源
+    std::cout << "[courier] 服务已安全停止。\n" << std::flush;
     close_socket(server_fd);
 #ifdef _WIN32
     WSACleanup();

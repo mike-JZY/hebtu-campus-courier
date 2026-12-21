@@ -174,9 +174,10 @@ void test_campus_map_astar_and_dynamic_roads(const courier::CampusMap& cm) {
     // 验证割边（桥边）保护：支线边 (0, 104) 是国培中心唯一出口，封闭它会导致站点孤立，因此必须被拦截拒绝
     courier::CampusMap cm_guard({{0, 104}});
     require(cm_guard.rejected_blocks().size() == 1 && cm_guard.blocked_edges().empty(), "割边保护未生效");
-    // 验证预设“顺天路拥堵”：传入 2.5 倍拥堵惩罚系数，核对 3 条拥堵边均已记录加权倍率
-    auto shuntian = courier::find_road_event_preset("shuntian_congested");
-    courier::CampusMap cm_cong({}, shuntian->congested, 2.5);
+    // 验证预设“下课高峰图书馆小路拥堵”：传入 2.5 倍拥堵惩罚系数，核对 3 条拥堵边均已记录加权倍率
+    auto lib_cong = courier::find_road_event_preset("library_congested");
+    require(lib_cong.has_value(), "library_congested 预设缺失");
+    courier::CampusMap cm_cong({}, lib_cong->congested, 2.5);
     require(cm_cong.edge_multipliers().size() == 3, "拥堵加权异常");
     std::cout << "  -> 双层路网、动态封路绕行、割边保护与拥堵加权全部通过！\n";
 }

@@ -30,6 +30,95 @@ import {
 
 // ==================== 数据集清单与包裹文本管理 ====================
 
+const SLOT_CUTOFFS_MIN = [9 * 60, 11 * 60, 15 * 60, 17 * 60];
+const SLOT_LABELS = ['09:00', '11:00', '15:00', '17:00'];
+let isPlanning = false; // 防止并发连点“开始路径规划”或“一键结转续跑”造成单线程服务端排队阻塞
+
+/** 将分钟数格式化为 HH:MM 字符串（如 905 -> "15:05"）。 */
+function fmtMinHHMM(mins) {
+  const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+/** 解析包裹文本中所有未完成包裹的请求时间（自 00:00 起的分钟数列表）。 */
+function parsePendingTimes(rawText) {
+  const mins = [];
+  if (!rawText) return mins;
+  for (const raw of rawText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('//') || line.startsWith('编号') || /^id\b/i.test(line)) continue;
+    const parts = line.replace(/[,\t|]/g, ' ').split(/\s+/).filter(Boolean);
+    if (parts.length < 6) continue;
+    const doneTok = parts[parts.length - 1];
+    if (doneTok === '1' || doneTok === '是' || doneTok === '已完成' || /^true$/i.test(doneTok)) continue;
+    let t = parts[3].replace(/:/g, '');
+    if (t.length === 3) t = '0' + t;
+    if (/^\d{4}$/.test(t)) {
+      const hh = Number(t.slice(0, 2));
+      const mm = Number(t.slice(2, 4));
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) mins.push(hh * 60 + mm);
+    }
+  }
+  return mins;
+}
+
+/**
+ * 根据包裹请求时间分布，智能匹配最合适的调度模式与发车班次：
+ * - 跨多个发车时段（如全天 4 班次场景 test_08 / test_13）-> 自动切换“全天四班次仿真”；
+ * - 集中在单个非 09:00 时段（如 test_12 在 11:00，test_15 在 17:00）-> 自动切换至对应班次。
+ */
+function applyRecommendedSchedule(rawText, notify = true) {
+  const mins = parsePendingTimes(rawText);
+  if (!mins.length) return;
+  const activeBuckets = new Set();
+  for (const m of mins) {
+    const idx = SLOT_CUTOFFS_MIN.findIndex(c => m <= c);
+    if (idx >= 0) activeBuckets.add(idx);
+  }
+  const modeEl = document.getElementById('modeSelect');
+  const slotEl = document.getElementById('slotSelect');
+  const minM = Math.min(...mins);
+  const maxM = Math.max(...mins);
+
+  if (activeBuckets.size >= 2) {
+    if (modeEl.value !== 'full_day') {
+      modeEl.value = 'full_day';
+      syncModeSlotState();
+      if (notify) showToast(`该场景跨越多个发车时段（${fmtMinHHMM(minM)}~${fmtMinHHMM(maxM)}），已自动切换为“全天四班次仿真”`, 'ok');
+    }
+  } else if (activeBuckets.size === 1) {
+    const onlySlot = [...activeBuckets][0];
+    const changed = (modeEl.value === 'full_day') || (Number(slotEl.value) !== onlySlot);
+    if (modeEl.value === 'full_day') modeEl.value = 'slot';
+    slotEl.value = String(onlySlot);
+    syncModeSlotState();
+    if (notify && changed && onlySlot > 0) {
+      showToast(`该场景包裹集中在 ${fmtMinHHMM(minM)}~${fmtMinHHMM(maxM)}，已自动匹配 ${SLOT_LABELS[onlySlot]} 班次`, 'ok');
+    }
+  }
+}
+
+/** 将超过 17:00 末班的次日结转包裹时间规整为次日首班前（0855），便于一键模拟次日 09:00 续跑。 */
+function normalizeAfterHoursForNextDay(rawText) {
+  return rawText.split(/\r?\n/).map(raw => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) return raw;
+    const parts = line.replace(/[,\t|]/g, ' ').split(/\s+/).filter(Boolean);
+    if (parts.length < 6) return raw;
+    let t = parts[3].replace(/:/g, '');
+    if (t.length === 3) t = '0' + t;
+    if (/^\d{4}$/.test(t)) {
+      const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(2, 4));
+      if (m > 17 * 60) {
+        parts[3] = '0855';
+        return parts.join(' ');
+      }
+    }
+    return raw;
+  }).join('\n');
+}
+
 /** 将 15 组内置测试集填充到左侧下拉菜单，默认选中双车均衡场景 test_03。 */
 function populateDatasets() {
   const sel = document.getElementById('datasetSelect');
@@ -124,9 +213,13 @@ function renderPlayBtn() {
 
 /** 收集左侧全部调度与物理参数，调用 C++17 核心 /api/plan 接口并刷新全页面各模块视图。 */
 async function runPlan() {
+  if (isPlanning) return;
+  isPlanning = true;
   const btn = document.getElementById('btnRunPlan');
+  const carryBtn = document.getElementById('btnRunCarryover');
   const defaultRunHtml = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始路径规划</span>';
   btn.disabled = true;
+  if (carryBtn) carryBtn.disabled = true;
   btn.textContent = 'C++17 引擎计算中...';
   try {
     const useCustom = document.getElementById('chkUseCustom').checked;
@@ -164,6 +257,19 @@ async function runPlan() {
       renderTripTable(state.planData.trips[0].trip_index, handleTripFocus);
     } else {
       renderTripTable(-1, handleTripFocus);
+      // 若本次 0 趟发车但仍有待办包裹，主动告知原因（通常是所选班次早于最早包裹请求时间）
+      if (state.planData.summary.uncompleted_count > 0) {
+        const remMins = parsePendingTimes(state.planData.uncompleted_text);
+        const curSlotLbl = SLOT_LABELS[payload.slot_index] || '09:00';
+        if (remMins.length) {
+          const earliest = Math.min(...remMins);
+          const nextIdx = SLOT_CUTOFFS_MIN.findIndex(c => c >= earliest);
+          const hint = nextIdx >= 0
+            ? `请切换至 ${SLOT_LABELS[nextIdx]} 班次、点击“一键结转续跑”或改用“全天四班次仿真”`
+            : '均晚于 17:00 末班，可点击“一键结转续跑”进入次日 09:00 首班';
+          showToast(`当前 ${curSlotLbl} 班次暂无到期包裹（最早请求 ${fmtMinHHMM(earliest)}），${hint}`, 'warn');
+        }
+      }
     }
     setScope('ALL');
 
@@ -173,7 +279,9 @@ async function runPlan() {
   } catch (err) {
     showToast(`规划执行失败: ${err.message}`, 'err');
   } finally {
+    isPlanning = false;
     btn.disabled = false;
+    if (carryBtn) carryBtn.disabled = false;
     btn.innerHTML = defaultRunHtml;
   }
 }
@@ -192,6 +300,7 @@ function bindUiEvents() {
     updateDatasetDesc();
     document.getElementById('chkUseCustom').checked = false;
     await loadSelectedTestText();
+    applyRecommendedSchedule(document.getElementById('parcelText').value, true);
   };
   document.getElementById('btnToggleEditor').onclick = () => {
     document.getElementById('editorBox').classList.toggle('hidden');
@@ -205,20 +314,50 @@ function bindUiEvents() {
     if (!f) return;
     const reader = new FileReader();
     reader.onload = () => {
-      document.getElementById('parcelText').value = String(reader.result || '');
+      const content = String(reader.result || '');
+      document.getElementById('parcelText').value = content;
       document.getElementById('editorBox').classList.remove('hidden');
       document.getElementById('chkUseCustom').checked = true;
-      showToast(`已导入本地文件：${f.name}，点击“开始路径规划”即可运行`, 'ok');
+      applyRecommendedSchedule(content, false);
+      showToast(`已导入本地文件：${f.name}，已自动匹配最佳班次，点击“开始路径规划”即可运行`, 'ok');
     };
     reader.readAsText(f, 'utf-8');
   };
   document.getElementById('btnRunCarryover').onclick = async () => {
-    if (!state.planData || !state.planData.uncompleted_text) return;
+    if (isPlanning || !state.planData || !state.planData.uncompleted_text) return;
+    let carryoverBody = state.planData.uncompleted_text;
+    const remMins = parsePendingTimes(carryoverBody);
+    const modeEl = document.getElementById('modeSelect');
+    const slotEl = document.getElementById('slotSelect');
+    let toastMsg = '已一键载入未完成结转包裹，正在续跑下一趟...';
+
+    if (remMins.length) {
+      const earliest = Math.min(...remMins);
+      const curSlot = Number(slotEl.value) || 0;
+      const curCutoff = SLOT_CUTOFFS_MIN[curSlot] || 540;
+      if (earliest > 17 * 60) {
+        // 晚于 17:00 末班的跨天滞留件：自动结转至次日 09:00 首班续跑
+        carryoverBody = normalizeAfterHoursForNextDay(carryoverBody);
+        modeEl.value = 'slot';
+        slotEl.value = '0';
+        syncModeSlotState();
+        toastMsg = '剩余包裹均晚于 17:00 末班，已自动结转至次日 09:00 首班续跑...';
+      } else if (modeEl.value !== 'full_day' && earliest > curCutoff) {
+        // 仍有未来班次包裹：自动推进班次至覆盖最早未完成件的下一个发车时段
+        const nextSlot = SLOT_CUTOFFS_MIN.findIndex(c => c >= earliest);
+        if (nextSlot >= 0) {
+          slotEl.value = String(nextSlot);
+          syncModeSlotState();
+          toastMsg = `未完成包裹最早在 ${fmtMinHHMM(earliest)}，已自动推进至 ${SLOT_LABELS[nextSlot]} 班次续跑...`;
+        }
+      }
+    }
+
     document.getElementById('parcelText').value =
-      `# 未完成包裹结转续跑（来源：${state.planData.source_name}）\n` + state.planData.uncompleted_text;
+      `# 未完成包裹结转续跑（来源：${state.planData.source_name}）\n` + carryoverBody;
     document.getElementById('editorBox').classList.remove('hidden');
     document.getElementById('chkUseCustom').checked = true;
-    showToast('已一键载入未完成结转包裹，正在续跑下一趟...', 'ok');
+    showToast(toastMsg, 'ok');
     await runPlan();
   };
 

@@ -81,11 +81,11 @@ const std::vector<RoadEventPreset>& get_road_event_presets() {
             {},
         },
         RoadEventPreset{
-            "shuntian_congested",
-            "下课高峰顺天大道拥堵",
-            "顺天大道人流高峰限速（通行代价 ×2.5），车辆优先避开中轴线改走石门道/秋实道",
+            "library_congested",
+            "下课高峰图书馆小路拥堵",
+            "下课人流集中于图书馆周边小路与秋实道（通行代价 ×2.5），车辆自动避开拥堵段改走顺天大道或宣化道",
             {},
-            {{114, 122}, {122, 127}, {113, 114}},
+            {{107, 116}, {115, 116}, {116, 123}},
         },
         RoadEventPreset{
             "chenggu_closed",
