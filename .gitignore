@@ -14,7 +14,6 @@ data/output/*.md
 !data/output/.gitkeep
 
 # IDE / OS
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db
