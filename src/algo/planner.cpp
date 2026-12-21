@@ -123,7 +123,7 @@ std::pair<std::vector<TripPlan>, int> dispatch_one_wave(
     int next_trip_index,
     std::vector<AlnsRunStats>* alns_collector
 ) {
-    // 将当前可派送/可揽收的到期包裹按快递中心（0=南门，1=北门）与业务类型（0=派送，1=揽收）建池
+    // 将当前可派送/可揽收的到期包裹按快递中心（0=国培中心，1=启智园）与业务类型（0=派送，1=揽收）建池
     std::map<int, StationParcelPool> deliv_pools = {
         {0, group_by_station(eligible_parcels, 0, 0)},
         {1, group_by_station(eligible_parcels, 1, 0)},
@@ -702,7 +702,7 @@ std::optional<TripPlan> plan_single_vehicle_trip(
 }
 
 /**
- * 全天 4 班次（09:00 / 12:00 / 15:00 / 18:00）与单班次/单波次核心仿真主引擎：
+ * 全天 4 班次（09:00 / 11:00 / 15:00 / 17:00）与单班次/单波次核心仿真主引擎：
  * 串联“班次间停桩补电 -> 手写 CircularQueue 到期入队 -> 多波次循环派发（必要时紧急快充）->
  * 双车位置/电量/时钟状态推进 -> 单车出车时伴随车同步补电 -> 未完成滞留包裹接力文件落盘 ->
  * 全天 KPI、遥测曲线、ALNS 统计及 Dijkstra vs A* 寻路基准汇总”。
@@ -736,12 +736,12 @@ SimulationResult run_simulation(
     // 决定本次仿真需要遍历的班次序列：全天模式依次跑 0,1,2,3 四个班次；单班次/单波次只跑指定班次
     std::vector<int> slot_indices = (mode == "full_day") ? std::vector<int>{0, 1, 2, 3} : std::vector<int>{clamped_slot};
 
-    // 外层循环：按时间顺序逐班次推进（09:00 -> 12:00 -> 15:00 -> 18:00）
+    // 外层循环：按时间顺序逐班次推进（09:00 -> 11:00 -> 15:00 -> 17:00）
     for (int s_idx : slot_indices) {
         int slot_min = SCHEDULED_SLOTS_MIN[s_idx];
         std::string slot_label = SCHEDULED_SLOT_LABELS[s_idx];
         double slot_start_sec = static_cast<double>(slot_min) * 60.0;
-        // 计算下一班次开始时间（末班 18:00 之后截止至当日 21:00），防止班次加跑超时侵占下一班次
+        // 计算下一班次开始时间（末班 17:00 之后截止至当日 21:00），防止班次加跑超时侵占下一班次
         double next_slot_sec = (s_idx + 1 < 4) ? static_cast<double>(SCHEDULED_SLOTS_MIN[s_idx + 1]) * 60.0 : 21.0 * 3600.0;
 
         // 班次间隙自动在停靠中心插桩充电，推进时钟到本班次发车时刻

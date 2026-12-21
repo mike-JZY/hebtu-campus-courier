@@ -9,7 +9,7 @@
  *    - "greedy"   ：基于手写 MinHeap 的带载重/电量约束最近邻贪心基准；
  *    - "optimized"：极角扫描分批 + 多起点构造（先卸后装 / Clarke-Wright 节约 / 最近邻 / 极角序）+ 2-Opt/Relocate/Or-Opt-2 局部精磨；
  *    - "alns"     ：在多起点构造基础上运行自适应大邻域搜索，并与局部精磨择优保底。
- * 2. run_simulation：驱动单波次 / 单班次 / 全天四班次（09:00, 12:00, 15:00, 18:00）完整双车仿真、充电管理、遗留件导出与遥测汇总。
+ * 2. run_simulation：驱动单波次 / 单班次 / 全天四班次（09:00, 11:00, 15:00, 17:00）完整双车仿真、充电管理、遗留件导出与遥测汇总。
  * 3. compare_algorithms：对同一批包裹依次运行三档算法并输出对比指标（节距率、省时率、省电率等）。
  */
 
@@ -55,7 +55,7 @@ SimulationResult run_simulation(
     const SimConfig& config,                        // 系统仿真参数
     const std::string& mode = "full_day",           // 运行模式："full_day"（全天4班次）/ "single_slot"（单班次清零）/ "single_wave"（单波次）
     const std::string& algorithm = "alns",          // 优化算法档位："greedy" / "optimized" / "alns"
-    int slot_index = 0,                             // 当 mode != "full_day" 时指定的班次索引（0~3 对应 09:00/12:00/15:00/18:00）
+    int slot_index = 0,                             // 当 mode != "full_day" 时指定的班次索引（0~3 对应 09:00/11:00/15:00/17:00）
     const std::string& source_name = "custom",      // 输入数据来源名称（用于命名导出文件与前端展示）
     const std::string& output_dir_utf8 = "",        // 未完成件滞留接力文件输出目录（UTF-8 编码；为空则仅记录内存元信息不落盘）
     bool save_carryover = true                      // 是否在每波次有未完成件时将残余包裹落盘为接力文件

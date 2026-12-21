@@ -42,7 +42,7 @@ AlnsSingleResult run_alns_single_trip(
     const CampusMap& campus_map,              // 校园路网图（用于查询站点间距离与加权时间代价）
     const SimConfig& config,                  // 系统参数配置（载重上限、电量安全阈值、ALNS 迭代次数等）
     const VehicleState& vehicle,              // 当前待规划车辆的状态快照
-    int start_depot,                          // 本趟出发快递中心编号（0=南门中心，1=北门中心）
+    int start_depot,                          // 本趟出发快递中心编号（0=国培中心，1=启智园）
     int end_depot,                            // 本趟返航快递中心编号（允许与起点不同实现跨中心调拨）
     const std::vector<int>& initial_seq,      // 启发式构造出的初始站点访问序列
     const std::vector<int>& all_active_stations,  // 本波次所有有包裹待服务的活跃站点列表（用于未服务站点注入）

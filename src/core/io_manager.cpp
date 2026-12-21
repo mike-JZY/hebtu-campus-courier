@@ -265,6 +265,11 @@ ParseResult parse_parcels_from_text(const std::string& raw_text, const CampusMap
 
         // 将本行切分为若干列，任务书标准每条包裹记录至少包含 6 列
         std::vector<std::string> parts = split_fields(line);
+        // 容错兼容任务书表 3 中带空格的站名写法（如 "餐厅 123" / "餐厅 45" 被切为 2 列的情况）
+        if (parts.size() == 7 && parts[4] == "餐厅" && (parts[5] == "123" || parts[5] == "45")) {
+            parts[4] += parts[5];
+            parts.erase(parts.begin() + 5);
+        }
         if (parts.size() < 6) {
             result.warnings.push_back("第 " + std::to_string(line_no) + " 行字段不足 6 列，已跳过: " + line);
             continue;
