@@ -137,10 +137,10 @@ void test_handcrafted_data_structures_and_json() {
  */
 void test_campus_map_astar_and_dynamic_roads(const courier::CampusMap& cm) {
     std::cout << "[2/6] 验证 24 站点双层路网、零穿楼拓扑、A* 剪枝率及动态封路/拥堵绕行...\n";
-    // 校验路网基础规模：24 个业务站点、39 个道路交叉口（总节点 63 - 24 = 39）、75 条无向道路边
+    // 校验路网基础规模：24 个业务站点、48 个道路交叉口/路边停靠口（总节点 72）、83 条无向道路边
     require(cm.station_ids().size() == 24, "站点数不为 24");
-    require(cm.nodes().size() - cm.station_ids().size() == 39, "交叉口数不为 39");
-    require(cm.edges().size() == 75, "无向边数不为 75");
+    require(cm.nodes().size() - cm.station_ids().size() == 48, "交叉口数不为 48");
+    require(cm.edges().size() == 83, "无向边数不为 83");
     // 遍历每条边，确保不存在长度为 0 或极短（<=1m）的退化边
     for (const auto& e : cm.edges()) {
         require(e.weight > 1.0, "发现零长或异常短的退化道路边");

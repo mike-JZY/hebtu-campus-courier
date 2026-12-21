@@ -6,8 +6,8 @@
  * @brief 河北师范大学裕华校区双层路网建模与全源最短路径管理模块。
  *
  * 双层路网设计说明：
- * 1. 业务站点层（24 个节点：0~1 为快递中心，2~23 为校园业务站点），均以度数为 1 的唯一短接驳支路接入道路层；
- * 2. 道路骨架层（39 个节点：100~138 为校内主干道与支路交叉口），彼此构成多环路网格以支持封路绕行。
+ * 1. 业务站点层（24 个节点：0~1 为快递中心，2~23 为校园业务站点），均位于建筑门口紧贴真实马路的路边停靠点，以度数为 1 的极短垂直支路接入道路层；
+ * 2. 道路骨架层（48 个交叉口/路边停靠口节点，共 59 条骨架道路边 + 24 条停靠支路 = 83 条无向边），严格贴合真实主干道网格。
  */
 
 #include <map>       // std::map：基于红黑树的有序键值对容器（用于节点表、邻接距离矩阵等）
@@ -53,7 +53,7 @@ std::optional<RoadEventPreset> find_road_event_preset(const std::string& preset_
 /// 校园双层路网核心管理类：负责建图、动态封路/拥堵维护、全源最短路缓存及寻路性能对比
 class CampusMap {
 public:
-    /// 构造函数：初始化 63 个节点并建图，同时应用初始封路/拥堵事件；
+    /// 构造函数：初始化 72 个节点并建图，同时应用初始封路/拥堵事件；
     /// explicit 防止单参数或带默认参数时的隐式类型转换
     explicit CampusMap(
         const std::vector<EdgeKey>& blocked_edges = {},      // 初始封闭路段列表（默认无封路）
@@ -94,7 +94,7 @@ public:
     double euclidean_meters(int u, int v) const;
 
     // ---- 以下为只读访问器（const& 返回避免深拷贝，noexcept 承诺不抛出异常）与预设 ID 设置器 ----
-    const std::map<int, MapNode>& nodes() const noexcept { return nodes_; }                     // 全部 63 个路网节点映射表
+    const std::map<int, MapNode>& nodes() const noexcept { return nodes_; }                     // 全部 72 个路网节点映射表
     const std::vector<int>& station_ids() const noexcept { return station_ids_; }               // 全部 24 个业务站点 ID 列表
     const std::vector<int>& customer_station_ids() const noexcept { return customer_station_ids_; } // 22 个普通客户站点 ID 列表
     const std::vector<RoadEdgeInfo>& edges() const noexcept { return edges_; }                  // 全部无向道路边列表
@@ -107,7 +107,7 @@ public:
     void set_active_preset_id(const std::string& pid) { active_preset_id_ = pid; }              // 更新当前激活的预设 ID 标记
 
 private:
-    void init_nodes();                                               // 加载 24 个业务站点 + 39 个道路交叉口的静态坐标与属性
+    void init_nodes();                                               // 加载 24 个业务站点 + 48 个道路交叉口的静态坐标与属性
     void build_graph();                                              // 根据道路边定义表构建无向加权邻接表
     bool is_fully_connected(const std::set<EdgeKey>& blocked) const; // 割边守卫：校验在给定封路下 24 个业务站点是否仍全部连通
     void precompute_shortest_paths();                                // 以 24 个站点为源点跑 Dijkstra，预计算距离/代价/前驱三大矩阵
