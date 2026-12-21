@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "启动可视化系统 (run)",
+            "type": "shell",
+            "command": "${workspaceFolder}/tools/run.bat",
+            "args": ["start"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated" }
+        },
+        {
+            "label": "编译主程序与测试 (run build)",
+            "type": "shell",
+            "command": "${workspaceFolder}/tools/run.bat",
+            "args": ["build"],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"],
+            "presentation": { "reveal": "always", "panel": "shared" }
+        },
+        {
+            "label": "运行全量 15 组审计 (run test)",
+            "type": "shell",
+            "command": "${workspaceFolder}/tools/run.bat",
+            "args": ["test"],
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared" }
+        },
+        {
+            "label": "四层架构与前端语法体检 (run check)",
+            "type": "shell",
+            "command": "${workspaceFolder}/tools/run.bat",
+            "args": ["check"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared" }
+        },
+        {
+            "label": "清理构建与输出文件 (run clean)",
+            "type": "shell",
+            "command": "${workspaceFolder}/tools/run.bat",
+            "args": ["clean"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "shared" }
+        }
+    ]
+}
