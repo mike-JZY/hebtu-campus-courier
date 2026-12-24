@@ -2,7 +2,7 @@
 
 /**
  * @file ds/merge_sort.hpp
- * @brief 纯手写稳定归并排序 merge_sort<T, Compare>（最坏/平均时间复杂度 O(n log n)，空间 O(n)）。
+ * @brief 稳定归并排序 merge_sort<T, Compare>（最坏/平均时间复杂度 O(n log n)，空间 O(n)）。
  *
  * 工程用途：
  * - 包裹按 (下单时间, 编号) 稳定排序归档（io_manager.cpp）；
@@ -61,7 +61,7 @@ void merge_sort_rec(
 
 }  // namespace detail
 
-/// 对外暴露的纯手写稳定归并排序接口（不破坏原输入向量，返回排好序的新向量）
+/// 对外暴露的稳定归并排序接口（不破坏原输入向量，返回排好序的新向量）
 template <typename T, typename Compare = std::less<T>>
 std::vector<T> merge_sort(const std::vector<T>& items, Compare comp = Compare{}) {
     std::vector<T> result = items; // 复制一份作为工作数组

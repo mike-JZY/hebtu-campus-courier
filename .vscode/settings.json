@@ -1,4 +1,8 @@
 {
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/include"
+  ],
   "terminal.integrated.env.windows": {
     "PATH": "${workspaceFolder}/tools;${env:PATH}"
   }

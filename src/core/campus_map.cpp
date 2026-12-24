@@ -275,7 +275,7 @@ void CampusMap::build_graph() {
     for (const auto& e : kRoadEdges) {
         // 用两端点欧氏距离作为该段道路的真实物理长度（米）
         double w = euclidean_meters(e.u, e.v);
-        // 向手写邻接表添加双向（无向）边及其路名
+        // 向邻接表添加双向（无向）边及其路名
         graph_.add_undirected_edge(e.u, e.v, w, e.road_name);
         // 保存静态边元数据，供前端绘制校园道路底图
         edges_.push_back(RoadEdgeInfo{e.u, e.v, w, e.road_name});
@@ -382,7 +382,7 @@ void CampusMap::precompute_shortest_paths() {
                 // 同站到同站物理距离为 0
                 phys_map[tid] = 0.0;
             } else {
-                // 使用手写顺序栈回溯还原从 sid 到 tid 的完整节点序列
+                // 使用顺序栈回溯还原从 sid 到 tid 的完整节点序列
                 std::vector<int> path = AdjacencyListGraph::reconstruct_path(dres.prev, sid, tid);
                 double phys = 0.0;
                 // 累加路径上每一条相邻边 (path[k-1], path[k]) 的原始物理米数
@@ -413,7 +413,7 @@ double CampusMap::get_effective_cost(int u_station, int v_station) const {
     return cost_matrix_.at(u_station).at(v_station);
 }
 
-/// 基于缓存的前驱表，调用手写顺序栈还原两业务站点间的完整道路节点序列
+/// 基于缓存的前驱表，调用顺序栈还原两业务站点间的完整道路节点序列
 std::vector<int> CampusMap::get_path_nodes(int u_station, int v_station) const {
     return AdjacencyListGraph::reconstruct_path(prev_matrix_.at(u_station), u_station, v_station);
 }

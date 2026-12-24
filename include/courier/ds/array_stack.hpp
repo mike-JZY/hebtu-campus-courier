@@ -2,7 +2,7 @@
 
 /**
  * @file ds/array_stack.hpp
- * @brief 纯手写动态扩容顺序栈 ArrayStack<T>（后进先出 LIFO，RAII 裸数组 + Rule of Five）。
+ * @brief 动态扩容顺序栈 ArrayStack<T>（后进先出 LIFO，RAII 裸数组 + Rule of Five）。
  *
  * 工程用途：
  * 1. 最短路前驱映射逆序回溯还原完整路径（AdjacencyListGraph::reconstruct_path）；

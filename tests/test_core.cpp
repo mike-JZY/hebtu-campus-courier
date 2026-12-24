@@ -15,13 +15,13 @@
 #include <vector>      // std::vector 动态数组
 
 #include "courier/core/campus_map.hpp"               // 校园双层路网、A*/Dijkstra 寻路与动态封路/拥堵事件
-#include "courier/ds/adjacency_list_graph.hpp"  // 纯手写指针链表邻接表图、Dijkstra 与 A*
-#include "courier/ds/array_stack.hpp"           // 纯手写动态扩容顺序栈 ArrayStack
-#include "courier/ds/circular_queue.hpp"        // 纯手写动态扩容循环队列 CircularQueue
-#include "courier/ds/merge_sort.hpp"            // 纯手写稳定归并排序 merge_sort
-#include "courier/ds/min_heap.hpp"              // 纯手写二叉最小堆 MinHeap
+#include "courier/ds/adjacency_list_graph.hpp"  // 指针链表邻接表图、Dijkstra 与 A*
+#include "courier/ds/array_stack.hpp"           // 动态扩容顺序栈 ArrayStack
+#include "courier/ds/circular_queue.hpp"        // 动态扩容循环队列 CircularQueue
+#include "courier/ds/merge_sort.hpp"            // 稳定归并排序 merge_sort
+#include "courier/ds/min_heap.hpp"              // 二叉最小堆 MinHeap
 #include "courier/core/io_manager.hpp"               // 测试集扫描、包裹文件/文本解析与工程根目录定位
-#include "courier/server/json_codec.hpp"       // 手写递归下降 JSON 解析器与响应 JSON 序列化器
+#include "courier/server/json_codec.hpp"       // 递归下降 JSON 解析器与响应 JSON 序列化器
 #include "courier/core/models.hpp"           // 包裹、配置、行程与汇总结果等领域数据模型
 #include "courier/algo/planner.hpp"          // 单算法调度与三算法阶梯对比（Greedy / CW+2Opt / ALNS）
 #include "courier/algo/validator.hpp"        // 独立行程约束审计器（核查载重、电量、时间与拓扑红线）
@@ -45,7 +45,7 @@ void require(bool cond, const std::string& msg) {
 }
 
 /**
- * @brief [测试套件 1/6] 验证纯手写数据结构（顺序栈、循环队列、最小堆、稳定归并排序、邻接表图与 A*）及递归下降 JSON 解析器。
+ * @brief [测试套件 1/6] 验证基础数据结构（顺序栈、循环队列、最小堆、稳定归并排序、邻接表图与 A*）及递归下降 JSON 解析器。
  */
 void test_handcrafted_data_structures_and_json() {
     std::cout << "[1/6] 验证纯手写数据结构（顺序栈、循环队列、最小堆、稳定归并排序、邻接表图、A*）与 JSON 解析器...\n";
@@ -91,7 +91,7 @@ void test_handcrafted_data_structures_and_json() {
     // Pair::first 为排序键，Pair::second 为标记原始次序的字母
     using Pair = std::pair<int, std::string>;
     std::vector<Pair> pairs = {{2, "a"}, {1, "b"}, {2, "c"}, {1, "d"}, {0, "e"}};
-    // 传入仅比较 first 的 lambda 比较器执行手写归并排序
+    // 传入仅比较 first 的 lambda 比较器执行归并排序
     auto sorted_pairs = courier::merge_sort(pairs, [](const Pair& a, const Pair& b) { return a.first < b.first; });
     // 断言键为 1 时 "b" 仍在 "d" 之前、键为 2 时 "a" 仍在 "c" 之前，证明排序稳定
     require(sorted_pairs == std::vector<Pair>({{0, "e"}, {1, "b"}, {1, "d"}, {2, "a"}, {2, "c"}}), "merge_sort 不稳定");
@@ -113,7 +113,7 @@ void test_handcrafted_data_structures_and_json() {
     auto ares = g.a_star(0, 3, [](int, int) { return 0.0; });
     require(std::abs(ares.cost - 4.0) < 1e-9 && ares.path == std::vector<int>({0, 2, 1, 3}), "A* 路径异常");
 
-    // ---------- 1.6 手写递归下降 JSON 解析器单测（含中文 Unicode 转义、嵌套数组、布尔与浮点数） ----------
+    // ---------- 1.6 递归下降 JSON 解析器单测（含中文 Unicode 转义、嵌套数组、布尔与浮点数） ----------
     // R"(...)" 为 C++11 原始字符串字面量，避免内部引号和反斜杠需要双重转义
     auto jv = courier::parse_json(
         R"({"preset":"jinwei_closed","speed":4.5,"ok":true,"blocked":[[104,105],[106,107]],"cn":"\u56fd\u57f9"})"
@@ -374,7 +374,7 @@ void test_closure_rerouting_and_cn_table1(const fs::path& project_root) {
     // 核验站点映射：行政楼 -> 内部 ID 2，数字站点编号 7 -> 内部站点 ID 6
     require(parsed_cn.parcels[0].station_id == 2 && parsed_cn.parcels[2].station_id == 6, "表 1 站点映射异常");
 
-    // ---------- 6.3 校验 JSON 序列化结果可被手写 JSON 解析器完整解析回 DOM（往返一致） ----------
+    // ---------- 6.3 校验 JSON 序列化结果可被 JSON 解析器完整解析回 DOM（往返一致） ----------
     std::string plan_json = courier::serialize_plan_response_json(res, cm_closed, cfg);
     auto dom = courier::parse_json(plan_json);
     require(dom.get_bool("ok") == true, "Plan JSON 序列化往返校验失败");
@@ -396,7 +396,7 @@ int main(int argc, char* argv[]) {
     try {
         // 根据可执行文件路径 argv[0] 自动向上推导工程根目录，以定位 data/tests 等资源
         fs::path project_root = courier::resolve_project_root(argc > 0 ? argv[0] : "");
-        // 套件 1：基础数据结构与手写 JSON 解析器单测
+        // 套件 1：基础数据结构与 JSON 解析器单测
         test_handcrafted_data_structures_and_json();
         // 构建默认全畅通校园双层路网对象，复用于套件 2~5 避免重复计算 24×24 最短路矩阵
         courier::CampusMap campus;

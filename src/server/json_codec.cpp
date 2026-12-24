@@ -39,7 +39,7 @@ void append_utf8(std::string& out, unsigned int cp) {
 }
 
 /**
- * @brief 手写 LL(1) 递归下降 JSON 语法分析器
+ * @brief LL(1) 递归下降 JSON 语法分析器
  * 状态仅由只读输入引用 src_ 与当前扫描下标 pos_ 组成；
  * 根据当前首字符直接分派到对象、数组、字符串、字面量或数字解析子程序，无需回溯。
  */

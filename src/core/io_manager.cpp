@@ -9,7 +9,7 @@
 #include <sstream>    // 字符串内存流（std::istringstream / std::ostringstream）
 #include <stdexcept>  // 标准异常类（std::invalid_argument / std::runtime_error）
 
-#include "courier/ds/merge_sort.hpp"  // 手写稳定归并排序（对解析后的包裹与测试集文件稳定排序）
+#include "courier/ds/merge_sort.hpp"  // 稳定归并排序（对解析后的包裹与测试集文件稳定排序）
 
 namespace courier {
 
@@ -338,7 +338,7 @@ ParseResult parse_parcels_from_text(const std::string& raw_text, const CampusMap
         }
     }
 
-    // 纯手写稳定归并排序按 (时间, 编号) 排序归档，确保后续处理顺序确定且可复现
+    // 稳定归并排序按 (时间, 编号) 排序归档，确保后续处理顺序确定且可复现
     result.parcels = merge_sort(result.parcels, parcel_time_less);
     return result;
 }
@@ -363,7 +363,7 @@ EligibleSplitResult enqueue_eligible_parcels(const std::vector<Parcel>& parcels,
     // 聚合初始化返回结果：构造容量为 cap 的 CircularQueue 以及两个空 vector
     EligibleSplitResult out{CircularQueue<Parcel>(cap), {}, {}};
 
-    // 先用手写稳定归并排序按 (时间, 编号) 升序排列，保证先到达的包裹先入队（FIFO）
+    // 先用稳定归并排序按 (时间, 编号) 升序排列，保证先到达的包裹先入队（FIFO）
     std::vector<Parcel> ordered = merge_sort(parcels, parcel_time_less);
     // 逐条执行三路分流
     for (const auto& p : ordered) {
@@ -450,7 +450,7 @@ std::vector<TestFileEntry> list_test_files(
         }
     }
 
-    // 使用手写归并排序 + lambda 比较器按 UTF-8 文件名升序排列（如 test_01 ~ test_15）
+    // 使用归并排序 + lambda 比较器按 UTF-8 文件名升序排列（如 test_01 ~ test_15）
     files = merge_sort(files, [](const fs::path& a, const fs::path& b) {
         return a.filename().u8string() < b.filename().u8string();
     });

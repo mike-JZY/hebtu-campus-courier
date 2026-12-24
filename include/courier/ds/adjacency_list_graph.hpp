@@ -2,7 +2,7 @@
 
 /**
  * @file ds/adjacency_list_graph.hpp
- * @brief 纯手写指针单链表邻接表无向加权图 AdjacencyListGraph（集成堆优化 Dijkstra、欧氏 A* 与顺序栈路径回溯）。
+ * @brief 指针单链表邻接表无向加权图 AdjacencyListGraph（集成堆优化 Dijkstra、欧氏 A* 与顺序栈路径回溯）。
  *
  * 显式依赖：
  * - courier/ds/array_stack.hpp：用于前驱表逆序回溯还原完整路径；
@@ -18,8 +18,8 @@
 #include <utility>               // 提供无向边键 std::pair 与 std::move
 #include <vector>                // 提供顶点列表与还原路径返回值 std::vector
 
-#include "courier/ds/array_stack.hpp" // 手写顺序栈（用于 reconstruct_path）
-#include "courier/ds/min_heap.hpp"    // 手写最小堆（用于 Dijkstra / A* 优先队列）
+#include "courier/ds/array_stack.hpp" // 顺序栈（用于 reconstruct_path）
+#include "courier/ds/min_heap.hpp"    // 最小堆（用于 Dijkstra / A* 优先队列）
 
 namespace courier {              // 全系统统一命名空间
 
@@ -171,7 +171,7 @@ public:
 
         std::set<int> visited;                          // 已确定最终最短路的顶点集合（永久标号集）
         res.dist[start] = 0.0;                          // 源点到自身距离为 0
-        MinHeap<State, decltype(cmp)> pq(cmp);          // 使用纯手写最小堆作为优先队列
+        MinHeap<State, decltype(cmp)> pq(cmp);          // 使用最小堆作为优先队列
         pq.push(State{0.0, start});                     // 源点入堆启动松弛过程
 
         while (!pq.is_empty()) {
@@ -215,7 +215,7 @@ public:
         return dijkstra_with_stats(start, blocked_edges, edge_multipliers);
     }
 
-    /// 基于手写 MinHeap 与 ArrayStack 的欧氏启发式 A* 搜索（f = g + h）
+    /// 基于 MinHeap 与 ArrayStack 的欧氏启发式 A* 搜索（f = g + h）
     AStarResult a_star(
         int start,                                            // 起点编号
         int goal,                                             // 目标终点编号
@@ -259,7 +259,7 @@ public:
 
         std::set<int> closed;                          // 已扩展完成的关闭列表（Closed Set）
         g_score[start] = 0.0;                          // 起点 g = 0
-        MinHeap<AStarState, decltype(cmp)> pq(cmp);    // 开放列表（Open Set）使用手写最小堆
+        MinHeap<AStarState, decltype(cmp)> pq(cmp);    // 开放列表（Open Set）使用最小堆
         pq.push(AStarState{heuristic_fn(start, goal), 0.0, start}); // 起点以 f = 0 + h(start, goal) 入堆
 
         while (!pq.is_empty()) {
@@ -272,7 +272,7 @@ public:
 
             if (cur.u == goal) {                       // 首次弹出目标点即保证找到全局最优解（h 可采纳且一致）
                 res.cost = cur.g;                      // 此时 cur.g 就是精确最短距离
-                res.path = reconstruct_path(prev, start, goal); // 用手写顺序栈逆序还原完整路径
+                res.path = reconstruct_path(prev, start, goal); // 用顺序栈逆序还原完整路径
                 return res;
             }
             if (cur.g > g_score[cur.u]) {              // 跳过非最新 g 值的过期状态
@@ -305,7 +305,7 @@ public:
         return res;              // 队列空仍未到达 goal，说明两顶点不连通
     }
 
-    /// 使用手写顺序栈 ArrayStack 回溯前驱映射，将“终点->起点”的逆序链翻转为“起点->终点”正序轨迹
+    /// 使用顺序栈 ArrayStack 回溯前驱映射，将“终点->起点”的逆序链翻转为“起点->终点”正序轨迹
     static std::vector<int> reconstruct_path(
         const std::map<int, int>& prev_map, // Dijkstra 或 A* 生成的前驱表
         int start,                          // 起点编号
@@ -320,7 +320,7 @@ public:
             return {};
         }
 
-        ArrayStack<int> stack;   // 借助手写 LIFO 顺序栈实现逆序翻转
+        ArrayStack<int> stack;   // 借助 LIFO 顺序栈实现逆序翻转
         int curr = target;       // 从终点开始往回顺藤摸瓜
         while (curr != -1) {
             stack.push(curr);    // 当前节点入栈

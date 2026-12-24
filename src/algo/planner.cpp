@@ -703,7 +703,7 @@ std::optional<TripPlan> plan_single_vehicle_trip(
 
 /**
  * 全天 4 班次（09:00 / 11:00 / 15:00 / 17:00）与单班次/单波次核心仿真主引擎：
- * 串联“班次间停桩补电 -> 手写 CircularQueue 到期入队 -> 多波次循环派发（必要时紧急快充）->
+ * 串联“班次间停桩补电 -> CircularQueue 到期入队 -> 多波次循环派发（必要时紧急快充）->
  * 双车位置/电量/时钟状态推进 -> 单车出车时伴随车同步补电 -> 未完成滞留包裹接力文件落盘 ->
  * 全天 KPI、遥测曲线、ALNS 统计及 Dijkstra vs A* 寻路基准汇总”。
  */
@@ -753,7 +753,7 @@ SimulationResult run_simulation(
 
         // 内层循环：同一班次内的多波次清零调度
         while (wave_no < max_waves_per_slot) {
-            // 调用手写循环队列 CircularQueue 筛选截至 slot_min 已到站且未完成的待办包裹（同时分离未来班次包裹）
+            // 调用循环队列 CircularQueue 筛选截至 slot_min 已到站且未完成的待办包裹（同时分离未来班次包裹）
             EligibleSplitResult split = enqueue_eligible_parcels(working_parcels, slot_min);
             if (split.eligible_queue.is_empty()) break;  // 当前班次到期包裹已全部清零，提前结束本班次
 
@@ -913,7 +913,7 @@ SimulationResult run_simulation(
  * 在完全相同的校园路网、包裹数据、配置与模式下依次运行：
  * 1. "alns"      （第 3 档旗舰：ALNS 自适应大邻域 + 跨路径协同，负责落盘滞留接力文件）
  * 2. "optimized" （第 2 档进阶：CW 节约 + 2-Opt/Relocate/Or-Opt-2 局部精磨）
- * 3. "greedy"    （第 1 档基准：手写 MinHeap 最近邻贪心）
+ * 3. "greedy"    （第 1 档基准：MinHeap 最近邻贪心）
  * 计算 ALNS 相对贪心基准及 CW+2Opt 的节距、省时、省电百分比并输出结构化阶梯对照表。
  */
 ComparisonResult compare_algorithms(

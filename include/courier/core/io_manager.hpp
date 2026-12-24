@@ -11,7 +11,7 @@
 #include <vector>      // 动态数组容器 std::vector
 
 #include "courier/core/campus_map.hpp"         // 校园路网模型 CampusMap（用于校验站点合法性与解析中文站名）
-#include "courier/ds/circular_queue.hpp"  // 手写动态扩容循环队列 CircularQueue（用于按发车时刻分流）
+#include "courier/ds/circular_queue.hpp"  // 动态扩容循环队列 CircularQueue（用于按发车时刻分流）
 #include "courier/core/models.hpp"             // 领域数据模型（Parcel、SimConfig、SimulationResult 等）
 
 namespace courier {

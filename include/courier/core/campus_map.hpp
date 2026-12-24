@@ -17,7 +17,7 @@
 #include <utility>   // std::pair / std::move 等工具
 #include <vector>    // std::vector：连续内存动态数组
 
-#include "courier/ds/adjacency_list_graph.hpp"  // 手写指针链表邻接表图（内置最小堆与顺序栈路径回溯）
+#include "courier/ds/adjacency_list_graph.hpp"  // 指针链表邻接表图（内置最小堆与顺序栈路径回溯）
 #include "courier/core/models.hpp"                   // 地图节点 MapNode、边键 EdgeKey、算法基准 PathfindingBenchmark 等数据模型
 
 namespace courier {
@@ -75,7 +75,7 @@ public:
     /// O(1) 查询含拥堵加权的有效通行代价（等效米数，用于计算受拥堵影响的行驶耗时与绕行决策）
     double get_effective_cost(int u_station, int v_station) const;
 
-    /// 使用手写顺序栈回溯还原两站点间完整道路轨迹（含沿途交叉口节点序列，用于地图轨迹绘制与合规审计）
+    /// 使用顺序栈回溯还原两站点间完整道路轨迹（含沿途交叉口节点序列，用于地图轨迹绘制与合规审计）
     std::vector<int> get_path_nodes(int u_station, int v_station) const;
 
     /// 返回当前路网下堆优化 Dijkstra 与欧氏启发 A* 的实测基准（路网变化时自动刷新缓存，const 成员函数不修改状态）
@@ -98,7 +98,7 @@ public:
     const std::vector<int>& station_ids() const noexcept { return station_ids_; }               // 全部 24 个业务站点 ID 列表
     const std::vector<int>& customer_station_ids() const noexcept { return customer_station_ids_; } // 22 个普通客户站点 ID 列表
     const std::vector<RoadEdgeInfo>& edges() const noexcept { return edges_; }                  // 全部无向道路边列表
-    const AdjacencyListGraph& graph() const noexcept { return graph_; }                         // 底层手写邻接表图对象
+    const AdjacencyListGraph& graph() const noexcept { return graph_; }                         // 底层邻接表图对象
     const std::set<EdgeKey>& blocked_edges() const noexcept { return blocked_edges_; }          // 当前生效的封路边集合
     const std::map<EdgeKey, double>& edge_multipliers() const noexcept { return edge_multipliers_; } // 当前生效的拥堵边倍率表
     const std::vector<EdgeKey>& rejected_blocks() const noexcept { return rejected_blocks_; }   // 最近一次被割边守卫拒绝的封路边
@@ -116,7 +116,7 @@ private:
     std::map<int, MapNode> nodes_;             // 节点 ID -> 节点完整信息（有序存储，便于按 ID 遍历）
     std::vector<int> station_ids_;             // 全部 24 个业务站点 ID（含快递中心 0、1）
     std::vector<int> customer_station_ids_;    // 22 个非中心客户站点 ID（2~23）
-    AdjacencyListGraph graph_;                 // 底层无向加权邻接表图（手写数据结构）
+    AdjacencyListGraph graph_;                 // 底层无向加权邻接表图
     std::vector<RoadEdgeInfo> edges_;          // 无向边有序列表（保留静态边信息供前端导出）
     std::map<EdgeKey, double> edge_weights_;   // 规范化无向边键 (min, max) -> 原始物理长度（米）
 

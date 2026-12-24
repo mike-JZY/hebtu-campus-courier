@@ -8,8 +8,8 @@
 #include <set>        // std::set：红黑树有序去重集合（记录已认领包裹 ID、剩余站点等）
 #include <tuple>      // std::tuple, std::make_tuple, std::get, std::tie（多返回值解包）
 
-#include "courier/ds/merge_sort.hpp"       // 课程设计手写数据结构：稳定归并排序（远端未服务站优先排序）
-#include "courier/ds/min_heap.hpp"         // 课程设计手写数据结构：二叉最小堆（Worst-Cost / Regret-2 候选排序）
+#include "courier/ds/merge_sort.hpp"       // 稳定归并排序（远端未服务站优先排序）
+#include "courier/ds/min_heap.hpp"         // 二叉最小堆（Worst-Cost / Regret-2 候选排序）
 #include "courier/algo/routing_heuristics.hpp"  // 共享包裹池查询、站点序列提取、标量代价与残余前瞻估算
 
 namespace courier {
@@ -55,7 +55,7 @@ double insertion_delta(
 
 /**
  * Worst-Cost Removal（最差绕路破坏算子）：
- * 利用手写 MinHeap 按“移除该站可节约的绕路代价”降序排列，并采用 Ropke 幂次随机选择 (p=3)
+ * 利用 MinHeap 按“移除该站可节约的绕路代价”降序排列，并采用 Ropke 幂次随机选择 (p=3)
  * 优先剔除高绕路代价站点，同时保留一定多样性以跳出局部极小。
  *
  * 算法直觉：若某站点偏离当前主干路线很远，删掉它能省下大量绕路里程（saving 很大）；
@@ -81,7 +81,7 @@ std::pair<std::vector<int>, std::vector<int>> destroy_worst_cost(
         struct Item { double neg_saving; std::size_t idx; };
         // Lambda 比较器：neg_saving 越小意味着 saving 越大，优先级越高
         auto cmp = [](const Item& a, const Item& b) { return a.neg_saving < b.neg_saving; };
-        // 借助 C++ decltype(cmp) 推导 lambda 匿名类型，实例化手写最小堆 MinHeap
+        // 借助 C++ decltype(cmp) 推导 lambda 匿名类型，实例化最小堆 MinHeap
         MinHeap<Item, decltype(cmp)> heap(cmp);
 
         // 遍历当前剩余序列的每个站点，评估移除它能省下的绕路代价 saving
@@ -157,7 +157,7 @@ std::pair<std::vector<int>, std::vector<int>> destroy_shaw(
             double net_diff = std::abs(cur_net - ref_net) / 100.0;
             scored.push_back(RelItem{d + 0.35 * net_diff, sid});
         }
-        // 使用手写稳定归并排序 merge_sort 按相关性由近到远排序（相关度相同时按站点 ID 升序保确定性）
+        // 使用稳定归并排序 merge_sort 按相关性由近到远排序（相关度相同时按站点 ID 升序保确定性）
         auto ordered = merge_sort(scored, [](const RelItem& a, const RelItem& b) {
             return (a.rel != b.rel) ? (a.rel < b.rel) : (a.sid < b.sid);
         });
@@ -198,7 +198,7 @@ std::pair<std::vector<int>, std::vector<int>> destroy_random(
 
 /**
  * Greedy Best-Insertion（最小增量贪心修复算子）：
- * 用手写 MinHeap 预筛前 6 个边际距离最优位置，再经物理仿真器精确评估择优插入。
+ * 用 MinHeap 预筛前 6 个边际距离最优位置，再经物理仿真器精确评估择优插入。
  *
  * 两阶段评估思想（粗筛 + 精算）：
  * 1. 先用 O(1) 的 insertion_delta 快速估算全部 n+1 个插槽的绕路增量，用最小堆取出 Top-6 候选位置；
@@ -646,7 +646,7 @@ AlnsSingleResult run_alns_single_trip(
             if (cur_set.count(sid) == 0) unserved.push_back(sid);
         }
         if (!unserved.empty()) {
-            // 使用手写稳定归并排序优先将距出发中心更远的未服务站点注入重插，
+            // 使用稳定归并排序优先将距出发中心更远的未服务站点注入重插，
             // 引导首趟优先消化远端集群、把近端紧致站点留给后续加跑趟次
             unserved = merge_sort(unserved, [&](int a, int b) {
                 double da = campus_map.get_distance(start_depot, a);

@@ -2,7 +2,7 @@
 
 /**
  * @file ds/min_heap.hpp
- * @brief 纯手写完全二叉树最小堆 MinHeap<T, Compare>（带单调插入序号稳定破平）。
+ * @brief 完全二叉树最小堆 MinHeap<T, Compare>（带单调插入序号稳定破平）。
  *
  * 工程用途：
  * - 驱动堆优化 Dijkstra、欧氏启发 A*、贪心最近邻构造、Clarke-Wright 节约值合并、

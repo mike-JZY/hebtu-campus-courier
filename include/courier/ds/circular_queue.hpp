@@ -2,7 +2,7 @@
 
 /**
  * @file ds/circular_queue.hpp
- * @brief 纯手写动态扩容循环队列 CircularQueue<T>（先进先出 FIFO，RAII 环形数组实现）。
+ * @brief 动态扩容循环队列 CircularQueue<T>（先进先出 FIFO，RAII 环形数组实现）。
  *
  * 工程用途：
  * - 按 09:00 / 11:00 / 15:00 / 17:00 发车时刻，将已到点的待处理包裹请求按 FIFO 顺序入队缓冲

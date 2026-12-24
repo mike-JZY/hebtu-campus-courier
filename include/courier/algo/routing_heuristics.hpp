@@ -61,7 +61,7 @@ double estimate_leftover_tour_cost(
 
 // ==================== 单车路径构造启发式与变邻域局部搜索 ====================
 
-/// 第 1 档基准：基于手写 MinHeap 的带动态载重与返航电量约束最近邻贪心构造
+/// 第 1 档基准：基于 MinHeap 的带动态载重与返航电量约束最近邻贪心构造
 std::vector<int> greedy_nearest_sequence(
     const CampusMap& campus_map,
     const SimConfig& config,
@@ -84,7 +84,7 @@ std::vector<int> delivery_first_sequence(
     const std::vector<int>& candidate_stations
 );
 
-/// Clarke-Wright 节约值构造（手写 MinHeap 驱动）：按 S(i,j)=d(i,end)+d(start,j)-d(i,j) 降序合并链段
+/// Clarke-Wright 节约值构造（MinHeap 驱动）：按 S(i,j)=d(i,end)+d(start,j)-d(i,j) 降序合并链段
 std::vector<int> clarke_wright_sequence(
     const CampusMap& campus_map,
     int start_depot,
@@ -92,7 +92,7 @@ std::vector<int> clarke_wright_sequence(
     const std::vector<int>& candidate_stations
 );
 
-/// 按相对于中心 depot_id 的平面极角稳定排序站点（调用手写稳定归并排序 merge_sort）
+/// 按相对于中心 depot_id 的平面极角稳定排序站点（调用稳定归并排序 merge_sort）
 std::vector<int> sort_stations_by_angle(
     const CampusMap& campus_map,
     int depot_id,
@@ -109,7 +109,7 @@ std::vector<std::vector<int>> select_sweep_batches(
     const std::vector<int>& active_stations
 );
 
-/// 变邻域局部搜索精磨（2-Opt / Relocate / Or-Opt-2 / 残余补插，借助手写 ArrayStack 实现状态回滚）
+/// 变邻域局部搜索精磨（2-Opt / Relocate / Or-Opt-2 / 残余补插，借助 ArrayStack 实现状态回滚）
 std::optional<TripPlan> local_search_refine(
     const CampusMap& campus_map,
     const SimConfig& config,
