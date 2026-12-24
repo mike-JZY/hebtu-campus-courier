@@ -207,7 +207,7 @@ void test_all_15_datasets_three_tiers(const fs::path& project_root, const courie
         courier::SimConfig cfg;
         cfg.alns_iterations = 35;
         // 针对低电量返航专项测试集，将双车初始电量调低至 9% 以触发低电安全回站逻辑
-        if (item.filename.find("test_10_low_battery") != std::string::npos) {
+        if (item.filename.find("10_低电返航") != std::string::npos) {
             cfg.initial_battery_xiaoshi = 9.0;
             cfg.initial_battery_xiaofan = 9.0;
         }
@@ -260,10 +260,10 @@ void test_key_business_scenarios(const fs::path& project_root, const courier::Ca
     std::string out_dir = (project_root / "data" / "output").u8string();
 
     // ---------- 4.1 120 件单中心超载：单波次单车满载发 100 件，剩余 20 件落盘结转并支持二次重载续跑 ----------
-    auto p4 = courier::load_parcels_from_file((tests_dir / "test_04_overload_120.txt").u8string(), cm);
+    auto p4 = courier::load_parcels_from_file((tests_dir / fs::u8path("04_超载120件.txt")).u8string(), cm);
     // 以 single_wave 单波次模式运行并开启 save_carryover=true 落盘未完成包裹文件
-    auto r4 = courier::run_simulation(cm, p4.parcels, courier::SimConfig{}, "single_wave", "alns", 0, "test_04_overload_120.txt", out_dir, true);
-    require(r4.summary.newly_completed == 100 && r4.summary.uncompleted_count == 20, "test_04 拆趟异常");
+    auto r4 = courier::run_simulation(cm, p4.parcels, courier::SimConfig{}, "single_wave", "alns", 0, "04_超载120件.txt", out_dir, true);
+    require(r4.summary.newly_completed == 100 && r4.summary.uncompleted_count == 20, "04_超载120件 拆趟异常");
     // 读取刚落盘的结转文件，重新送入调度引擎跑第二波次，断言剩余 20 件全部清空
     std::string carry_path = r4.carryover_files[0].filepath;
     auto p4_rem = courier::load_parcels_from_file(carry_path, cm);
@@ -274,8 +274,8 @@ void test_key_business_scenarios(const fs::path& project_root, const courier::Ca
     fs::remove(fs::u8path(carry_path), ec);
 
     // ---------- 4.2 动态载重约束（边卸边装）：单趟总服务件数可超过 100，但任意时刻车厢实时载重严格 <= 100 ----------
-    auto p5 = courier::load_parcels_from_file((tests_dir / "test_05_dynamic_capacity.txt").u8string(), cm);
-    auto r5 = courier::run_simulation(cm, p5.parcels, courier::SimConfig{}, "single_wave", "alns", 0, "test_05", "", false);
+    auto p5 = courier::load_parcels_from_file((tests_dir / fs::u8path("05_动态容量.txt")).u8string(), cm);
+    auto r5 = courier::run_simulation(cm, p5.parcels, courier::SimConfig{}, "single_wave", "alns", 0, "05_动态容量", "", false);
     int max_served = 0;
     // 统计单趟派送与揽收件数之和的最大值
     for (const auto& t : r5.trips) max_served = std::max(max_served, t.total_delivered + t.total_picked);
@@ -283,16 +283,16 @@ void test_key_business_scenarios(const fs::path& project_root, const courier::Ca
     require(max_served > 100 && r5.summary.max_peak_load <= 100, "动态载重校验失败");
 
     // ---------- 4.3 跨中心取送：允许车辆从 A 中心出发并直接返航至 B 中心卸货充电 ----------
-    auto p6 = courier::load_parcels_from_file((tests_dir / "test_06_cross_center.txt").u8string(), cm);
-    auto r6 = courier::run_simulation(cm, p6.parcels, courier::SimConfig{}, "slot", "alns", 0, "test_06", "", false);
+    auto p6 = courier::load_parcels_from_file((tests_dir / fs::u8path("06_跨中心调拨.txt")).u8string(), cm);
+    auto r6 = courier::run_simulation(cm, p6.parcels, courier::SimConfig{}, "slot", "alns", 0, "06_跨中心调拨", "", false);
     require(r6.summary.cross_center_trips >= 1 && r6.summary.uncompleted_count == 0, "跨中心校验失败");
 
     // ---------- 4.4 低电量返航红线：双车起始电量仅 5% 时必须提前收车返站，保证返站电量 >= 1% 安全底线 ----------
-    auto p10 = courier::load_parcels_from_file((tests_dir / "test_10_low_battery_return.txt").u8string(), cm);
+    auto p10 = courier::load_parcels_from_file((tests_dir / fs::u8path("10_低电返航.txt")).u8string(), cm);
     courier::SimConfig low_cfg;
     low_cfg.initial_battery_xiaoshi = 5.0;
     low_cfg.initial_battery_xiaofan = 5.0;
-    auto r10 = courier::run_simulation(cm, p10.parcels, low_cfg, "single_wave", "alns", 0, "test_10", "", false);
+    auto r10 = courier::run_simulation(cm, p10.parcels, low_cfg, "single_wave", "alns", 0, "10_低电返航", "", false);
     // 1.0 - 1e-4 为浮点舍入容差，确保最低返航电量不跌破 1% 红线
     require(!r10.trips.empty() && r10.summary.min_end_battery >= 1.0 - 1e-4, "低电返航红线失败");
 
@@ -318,8 +318,8 @@ void test_key_business_scenarios(const fs::path& project_root, const courier::Ca
  */
 void test_multi_objective_modes(const fs::path& project_root, const courier::CampusMap& cm) {
     std::cout << "[5/6] 验证 4 种多目标策略（balanced / distance / time / battery）...\n";
-    // 选用双车均衡测试集 test_03 作为基准输入并建立包裹查表字典
-    auto p3 = courier::load_parcels_from_file((project_root / "data" / "tests" / "test_03_dual_balanced.txt").u8string(), cm);
+    // 选用双车均衡测试集 03_双车均衡 作为基准输入并建立包裹查表字典
+    auto p3 = courier::load_parcels_from_file((project_root / "data" / "tests" / fs::u8path("03_双车均衡.txt")).u8string(), cm);
     std::map<int, courier::Parcel> lookup;
     for (const auto& p : p3.parcels) lookup[p.parcel_id] = p;
     // 遍历全部 4 种目标权重模式，分别执行 ALNS 规划并用独立审计器验证零违规
@@ -327,7 +327,7 @@ void test_multi_objective_modes(const fs::path& project_root, const courier::Cam
         courier::SimConfig cfg;
         cfg.objective_mode = obj_cstr;
         cfg.alns_iterations = 25;
-        auto res = courier::run_simulation(cm, p3.parcels, cfg, "slot", "alns", 0, "test_03", "", false);
+        auto res = courier::run_simulation(cm, p3.parcels, cfg, "slot", "alns", 0, "03_双车均衡", "", false);
         for (const auto& t : res.trips) require(courier::audit_trip_plan(t, lookup, cm, cfg).empty(), "多目标违规");
     }
     std::cout << "  -> 4 种多目标优化策略全部 0 违规通过！\n";
@@ -339,15 +339,15 @@ void test_multi_objective_modes(const fs::path& project_root, const courier::Cam
  */
 void test_closure_rerouting_and_cn_table1(const fs::path& project_root) {
     std::cout << "[6/6] 验证津卫路封路绕行、表 1 中文原格式解析与 API JSON 往返序列化...\n";
-    // ---------- 6.1 封路动态绕行测试：在津卫路封闭的路网上重跑 test_03 ----------
+    // ---------- 6.1 封路动态绕行测试：在津卫路封闭的路网上重跑 03_双车均衡 ----------
     auto jinwei = courier::find_road_event_preset("jinwei_closed");
     courier::CampusMap cm_closed(jinwei->blocked);
-    auto p3 = courier::load_parcels_from_file((project_root / "data" / "tests" / "test_03_dual_balanced.txt").u8string(), cm_closed);
+    auto p3 = courier::load_parcels_from_file((project_root / "data" / "tests" / fs::u8path("03_双车均衡.txt")).u8string(), cm_closed);
     std::map<int, courier::Parcel> lookup;
     for (const auto& p : p3.parcels) lookup[p.parcel_id] = p;
     courier::SimConfig cfg;
     cfg.alns_iterations = 25;
-    auto res = courier::run_simulation(cm_closed, p3.parcels, cfg, "slot", "alns", 0, "test_03_closed", "", false);
+    auto res = courier::run_simulation(cm_closed, p3.parcels, cfg, "slot", "alns", 0, "03_双车均衡_closed", "", false);
     // 即使主干道封闭，绕行后仍应完成全部 78 件包裹
     require(res.summary.newly_completed == 78, "封路未能送达 78 件");
     // 逐趟逐段检查底层交叉口路径，确保每条经过的道路边都不在封闭边集合中

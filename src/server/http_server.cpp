@@ -481,7 +481,7 @@ HttpResponse handle_request(const HttpRequest& req, ServerState& state) {
         std::string algo = body.get_string("algorithm", "compare");
         bool save_carryover = body.get_bool("save_carryover", true);
         std::string custom_text = body.get_string("custom_text", "");
-        std::string filename = body.get_string("file", "test_03_dual_balanced.txt");
+        std::string filename = body.get_string("file", "03_双车均衡.txt");
         std::string output_dir = (state.project_root / "data" / "output").u8string();
 
         // 数据源加载：若前端提交了自定义/编辑文本则直接解析内存文本，否则读取 data/tests 下指定文件
@@ -551,8 +551,8 @@ HttpResponse handle_request(const HttpRequest& req, ServerState& state) {
 
             SimConfig cfg;
             cfg.alns_iterations = 35;  // 批处理模式下适当收敛迭代次数，兼顾速度与优化质量
-            // 针对低电量压力测试集 test_10_low_battery，按场景设定将双车初电调为 9%
-            if (item.filename.find("test_10_low_battery") != std::string::npos) {
+            // 针对低电量压力测试集 10_低电返航，按场景设定将双车初电调为 9%
+            if (item.filename.find("10_低电返航") != std::string::npos || item.filename.find("test_10_low_battery") != std::string::npos) {
                 cfg.initial_battery_xiaoshi = 9.0;
                 cfg.initial_battery_xiaofan = 9.0;
             }

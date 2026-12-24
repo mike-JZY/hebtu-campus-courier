@@ -65,8 +65,8 @@ function parsePendingTimes(rawText) {
 
 /**
  * 根据包裹请求时间分布，智能匹配最合适的调度模式与发车班次：
- * - 跨多个发车时段（如全天 4 班次场景 test_08 / test_13）-> 自动切换“全天四班次仿真”；
- * - 集中在单个非 09:00 时段（如 test_12 在 11:00，test_15 在 17:00）-> 自动切换至对应班次。
+ * - 跨多个发车时段（如全天 4 班次场景 08_全天四班次 / 13_全校压测）-> 自动切换“全天四班次仿真”；
+ * - 集中在单个非 09:00 时段（如 12_寄件高峰 在 11:00，15_晚高峰压测 在 17:00）-> 自动切换至对应班次。
  */
 function applyRecommendedSchedule(rawText, notify = true) {
   const mins = parsePendingTimes(rawText);
@@ -119,13 +119,13 @@ function normalizeAfterHoursForNextDay(rawText) {
   }).join('\n');
 }
 
-/** 将 15 组内置测试集填充到左侧下拉菜单，默认选中双车均衡场景 test_03。 */
+/** 将 15 组内置测试集填充到左侧下拉菜单，默认选中双车均衡场景 03_双车均衡。 */
 function populateDatasets() {
   const sel = document.getElementById('datasetSelect');
   sel.innerHTML = state.tests.map(t =>
     `<option value="${t.filename}">${t.filename} (${t.pending_count}件 · ${t.active_stations}站)</option>`
   ).join('');
-  const def = state.tests.find(t => t.filename.includes('test_03_dual_balanced'));
+  const def = state.tests.find(t => t.filename.includes('03_双车均衡'));
   if (def) sel.value = def.filename;
   updateDatasetDesc();
 }

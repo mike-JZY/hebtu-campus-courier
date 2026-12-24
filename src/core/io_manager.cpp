@@ -450,7 +450,7 @@ std::vector<TestFileEntry> list_test_files(
         }
     }
 
-    // 使用归并排序 + lambda 比较器按 UTF-8 文件名升序排列（如 test_01 ~ test_15）
+    // 使用归并排序 + lambda 比较器按 UTF-8 文件名升序排列（如 01_国培派送.txt ~ 15_晚高峰压测.txt）
     files = merge_sort(files, [](const fs::path& a, const fs::path& b) {
         return a.filename().u8string() < b.filename().u8string();
     });
